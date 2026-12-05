@@ -371,17 +371,13 @@ function Header({
     <header className="sticky top-0 z-50 border-b border-[#e8eee9] bg-white/90 backdrop-blur-xl">
       <div className="mx-auto flex h-[72px] max-w-7xl items-center justify-between px-5 sm:px-8 lg:px-12">
         <Link to="/" className="flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#176b42] text-white shadow-md shadow-[#176b42]/15">
-            <span className="text-xl font-bold tracking-tight">h</span>
-          </div>
+
           <div>
             <div className="text-[17px] font-bold tracking-[-0.04em] text-[#173b29]">haseel</div>
-            <div className="text-[9px] font-semibold uppercase tracking-[0.2em] text-[#829188]">Receivables intelligence</div>
           </div>
         </Link>
         <nav className="hidden items-center gap-8 lg:flex">
           {links.map(([label, href]) => <a key={href} href={href} className="text-sm font-medium text-[#64746a] transition hover:text-[#176b42]">{label}</a>)}
-          <Link to="/auth" className="text-sm font-medium text-[#64746a] hover:text-[#176b42]">Sign in</Link>
           <Link to={primaryHref}>
             <Button className="h-10 rounded-lg bg-[#176b42] px-5 text-sm font-semibold text-white hover:bg-[#125936]">{primaryHref === "/dashboard" ? "Open workspace" : "Get started"}<ArrowRight className="ml-2 h-4 w-4" /></Button>
           </Link>
