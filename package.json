@@ -13,7 +13,8 @@
     "test:watch": "vitest watch",
     "test:ui": "vitest --ui",
     "lint": "eslint .",
-    "format": "prettier --write ."
+    "format": "prettier --write .",
+    "packageManager": "npm@11.19.1"
   },
   "dependencies": {
     "@ai-sdk/openai": "^4.0.40",
