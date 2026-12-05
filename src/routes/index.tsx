@@ -17,6 +17,7 @@ import {
   MessageCircle,
   ShieldCheck,
   Sparkles,
+  Users,
   Wallet,
   X,
   Zap,
