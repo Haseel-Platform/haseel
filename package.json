@@ -15,7 +15,7 @@
     "test:ui": "vitest --ui",
     "lint": "eslint .",
     "format": "prettier --write ."
-  }
+  },
 },
   "dependencies": {
     "@ai-sdk/openai": "^4.0.40",
