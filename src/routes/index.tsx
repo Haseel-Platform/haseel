@@ -86,12 +86,13 @@ function LandingPage() {
       button.disabled = false;
     };
 
-    supabase.auth.getSession().then(({ data }) => {
-      if (data.session)
-        root
-          .querySelectorAll<HTMLAnchorElement>('a[href="/auth"]')
-          .forEach((a) => (a.href = "/dashboard"));
-    });
+try {
+  void supabase.auth.getSession().then(({ data }) => {
+    if (data.session) root.querySelectorAll<HTMLAnchorElement>('a[href="/auth"]').forEach((a) => (a.href = "/dashboard"));
+  });
+} catch {
+  
+}
 
     root.classList.add("js");
     const observer = new IntersectionObserver(
