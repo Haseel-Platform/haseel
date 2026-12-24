@@ -1,12 +1,11 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { supabase } from "@/integrations/supabase/client";
-import html from "@/components/landing/landing.html?raw";
-import css from "@/components/landing/landing.css?inline";
+import PremiumLanding, { type Registration } from "@/components/landing/PremiumLanding";
+import landingCss from "@/components/landing/premium.css?url";
 
-const markup = { __html: html };
 const title = "Haseel — AI-powered receivables and collections";
-const description = "Manage receivables, follow up with customers and track collections.";
+const description = "Manage receivables, automate customer communication, and move collections forward with Haseel.";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -17,104 +16,51 @@ export const Route = createFileRoute("/")({
       { property: "og:description", content: description },
     ],
     links: [
+      { rel: "stylesheet", href: landingCss },
+      { rel: "icon", href: "/haseel.svg", type: "image/svg+xml" },
       {
         rel: "stylesheet",
-        href: "https://fonts.googleapis.com/css2?family=Tajawal:wght@400;700;800&family=Manrope:wght@400;700;800&display=swap",
+        href: "https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Tajawal:wght@400;500;700;800&display=swap",
       },
     ],
   }),
   component: LandingPage,
 });
 
-type Rpc = { rpc: (name: string, args: object) => PromiseLike<{ error: unknown }> };
+const url = import.meta.env.VITE_SUPABASE_URL?.trim();
+const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY?.trim();
+const configured = Boolean(url && key);
 
-function LandingPage() {
-  const ref = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    const root = ref.current;
-    if (!root) return;
-    const form = root.querySelector<HTMLFormElement>("#f")!;
-    const status = root.querySelector<HTMLElement>("#s")!;
-    const toggle = root.querySelector<HTMLButtonElement>("#lg")!;
-    const say = (ar: string, en: string) => {
-      status.textContent = root.lang === "ar" ? ar : en;
-    };
-
-    toggle.onclick = () => {
-      const en = root.lang === "ar";
-      root.lang = en ? "en" : "ar";
-      root.dir = en ? "ltr" : "rtl";
-      root.querySelectorAll<HTMLElement>("[data-en]").forEach((el) => {
-        el.dataset.ar ??= el.textContent ?? "";
-        el.textContent = (en ? el.dataset.en : el.dataset.ar) ?? "";
-      });
-      toggle.textContent = en ? "العربية" : "English";
-      status.textContent = "";
-    };
-
-    form.onsubmit = async (event) => {
-      event.preventDefault();
-      const button = form.querySelector("button")!;
-      const data = Object.fromEntries(new FormData(form)) as Record<string, string>;
-      if (button.disabled || data.website) return;
-      if (!data.email.trim() || !data.company.trim()) {
-        say("أدخل بريد العمل واسم الشركة.", "Enter your work email and company name.");
-        return;
-      }
-      button.disabled = true;
-      say("جارٍ الحفظ…", "Saving…");
-      try {
-        const { error } = await (supabase as unknown as Rpc).rpc("join_waitlist", {
-          p_email: data.email,
-          p_company: data.company,
-          p_country: data.country,
-          p_title: data.title,
-        });
-        if (error) throw error;
-        form.reset();
-        say(
-          "تم تسجيلك! شكراً لاهتمامك بحصيل، وسنتواصل معك.",
-          "You’re on the list! We’ll be in touch when early access becomes available.",
-        );
-      } catch {
-        say(
-          "تعذّر حفظ تسجيلك. حاول بعد دقيقة.",
-          "We couldn’t save your registration. Please try again in a minute.",
-        );
-      }
-      button.disabled = false;
-    };
-
-try {
-  void supabase.auth.getSession().then(({ data }) => {
-    if (data.session) root.querySelectorAll<HTMLAnchorElement>('a[href="/auth"]').forEach((a) => (a.href = "/dashboard"));
+async function register(entry: Registration) {
+  if (!url || !key) throw new Error("Waitlist environment is not configured");
+  // The RPC is intentionally granted to anon, including when a visitor has an app session.
+  const response = await fetch(new URL("/rest/v1/rpc/join_waitlist", url), {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      apikey: key,
+      ...(key.startsWith("sb_publishable_") ? {} : { Authorization: `Bearer ${key}` }),
+    },
+    signal: AbortSignal.timeout(15000),
+    body: JSON.stringify({
+      p_email: entry.email,
+      p_company: entry.company,
+      p_country: entry.country,
+      p_title: entry.title,
+    }),
   });
-} catch {
-  
+  if (!response.ok) throw new Error("Registration was not confirmed");
 }
 
-    root.classList.add("js");
-    const observer = new IntersectionObserver(
-      (entries) =>
-        entries.forEach((entry) => {
-          if (!entry.isIntersecting) return;
-          entry.target.classList.add("on");
-          observer.unobserve(entry.target);
-        }),
-      { threshold: 0.12 },
-    );
-    root.querySelectorAll("section:not(#top) .c, section .ui, ol").forEach((el) => {
-      el.classList.add("rv");
-      observer.observe(el);
-    });
-    return () => observer.disconnect();
+function LandingPage() {
+  const [appLink, setAppLink] = useState("/auth");
+  useEffect(() => {
+    if (!configured) return;
+    let active = true;
+    void supabase.auth.getSession().then(({ data }) => {
+      if (active && data.session) setAppLink("/dashboard");
+    }).catch(() => undefined);
+    return () => { active = false; };
   }, []);
-
-  return (
-    <>
-      <style>{css}</style>
-      <div ref={ref} className="lp" lang="ar" dir="rtl" dangerouslySetInnerHTML={markup} />
-    </>
-  );
+  return <PremiumLanding register={configured ? register : undefined} appLink={appLink} />;
 }
