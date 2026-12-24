@@ -1,0 +1,13 @@
+@keyframes lift {
+  from { transform: translateY(8px); }
+  to { transform: translateY(0); }
+}
+
+#top :where(a, button, input, summary):focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html:has(#hero-title) { scroll-behavior: smooth; }
+}
